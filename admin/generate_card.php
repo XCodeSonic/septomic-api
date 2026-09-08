@@ -37,6 +37,26 @@ try {
         die(json_encode(["message" => "Failed to generate card"]));
     }
 
+    // Resolve theme: use requested themeId, else fall back to default theme
+    $themeId = isset($data['themeId']) ? (int)$data['themeId'] : null;
+    $theme = null;
+    if ($themeId) {
+        $tStmt = $pdo->prepare("SELECT * FROM dbo.EPCardThemes WHERE ThemeID = :id");
+        $tStmt->bindValue(":id", $themeId, PDO::PARAM_INT);
+        $tStmt->execute();
+        $theme = $tStmt->fetch(PDO::FETCH_ASSOC);
+    }
+    if (!$theme) {
+        $tStmt = $pdo->query("SELECT TOP 1 * FROM dbo.EPCardThemes ORDER BY IsDefault DESC, DateUploaded ASC");
+        $theme = $tStmt->fetch(PDO::FETCH_ASSOC);
+    }
+    if ($theme) {
+        $ins = $pdo->prepare("INSERT INTO dbo.TopUpCardTheme (TopUpID, ThemeID) VALUES (:tid, :thid)");
+        $ins->bindValue(":tid", $cardRowId, PDO::PARAM_INT);
+        $ins->bindValue(":thid", $theme['ThemeID'], PDO::PARAM_INT);
+        $ins->execute();
+    }
+
     /* ================================
        2. FETCH GENERATED CARD DETAILS
     ================================= */
@@ -77,7 +97,9 @@ try {
         "EPValue"     => $card['CardValue'],
         "CardStatus"  => (int)$card['CardStatus'],
         "StatusText"  => $card['StatusText'],
-        "UserTopUp"   => $card['UserTopUp'] ?? null
+        "UserTopUp"   => $card['UserTopUp'] ?? null,
+        "ThemeFile"   => $theme ? "/septomic-api/uploads/ep_themes/" . $theme['FileName'] : null,
+        "Orientation" => $theme ? $theme['Orientation'] : 'landscape'
     ]);
 
 } catch (PDOException $e) {
