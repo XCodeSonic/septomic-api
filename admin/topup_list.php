@@ -26,23 +26,27 @@ try {
 
     $sql = "
         SELECT
-            CardId,
-            CardCode AS CardPin,
-            CardValue AS EPValue,
-            CardStatus,
-            UserTopUp,
+            t.CardId,
+            t.CardCode AS CardPin,
+            t.CardValue AS EPValue,
+            t.CardStatus,
+            t.UserTopUp,
             CASE 
-                WHEN CardStatus = 0 THEN 'Unclaimed'
+                WHEN t.CardStatus = 0 THEN 'Unclaimed'
                 ELSE 'Claimed'
-            END AS StatusText
-        FROM RanUser.dbo.TopUp
+            END AS StatusText,
+            th.FileName AS ThemeFileName,
+            th.Orientation AS Orientation
+        FROM RanUser.dbo.TopUp t
+        LEFT JOIN dbo.TopUpCardTheme tct ON tct.TopUpID = t.ID
+        LEFT JOIN dbo.EPCardThemes th ON th.ThemeID = tct.ThemeID
     ";
 
     if ($status !== null) {
-        $sql .= " WHERE CardStatus = :status";
+        $sql .= " WHERE t.CardStatus = :status";
     }
 
-    $sql .= " ORDER BY ID DESC
+    $sql .= " ORDER BY t.ID DESC
               OFFSET :offset ROWS
               FETCH NEXT :limit ROWS ONLY";
 
@@ -58,6 +62,13 @@ try {
     $stmt->execute();
 
     $cards = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($cards as &$c) {
+        $c['ThemeFile'] = $c['ThemeFileName'] ? "/septomic-api/uploads/ep_themes/" . $c['ThemeFileName'] : null;
+        $c['Orientation'] = $c['Orientation'] ?: 'landscape';
+        unset($c['ThemeFileName']);
+    }
+    unset($c);
 
     echo json_encode([
         "success" => true,

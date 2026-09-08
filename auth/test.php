@@ -5,7 +5,7 @@ $testData = [
     'password' => 'testpassword'
 ];
 
-$ch = curl_init('http://154.7.228.161/septomic-api/auth/login.php');
+$ch = curl_init('http://xcodeepoints.xyz/septomic-api/auth/login.php');
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($testData));
