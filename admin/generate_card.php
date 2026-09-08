@@ -1,0 +1,89 @@
+<?php
+include "../config/cors.php";
+include "../config/database.php";
+
+$db = new Database();
+$pdo = $db->connect();
+
+$data = json_decode(file_get_contents("php://input"), true);
+
+$epValue = $data['ep'];        // EP to generate
+$adminId = $data['adminId'];   // Admin user ID
+
+try {
+    /* ================================
+       1. CALL STORED PROCEDURE
+    ================================= */
+
+    $sql = "DECLARE @nReturn INT;
+            EXEC [RanUser].[dbo].[sp_GenerateTopUpCard]
+                @nEpValue = :ep,
+                @nCpValue = 0,
+                @nPrice   = 0,
+                @nUserID  = :adminId,
+                @nReturn  = @nReturn OUTPUT;
+            SELECT @nReturn AS CardRowID;";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindValue(":ep", $epValue, PDO::PARAM_INT);
+    $stmt->bindValue(":adminId", $adminId, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $cardRowId = $row['CardRowID'] ?? 0;
+
+    if ($cardRowId <= 0) {
+        http_response_code(400);
+        die(json_encode(["message" => "Failed to generate card"]));
+    }
+
+    /* ================================
+       2. FETCH GENERATED CARD DETAILS
+    ================================= */
+
+    $sqlFetch = "
+        SELECT 
+            CardId,
+            CardCode,
+            CardValue,
+            CardStatus,
+            UserTopUp,
+            CASE 
+                WHEN CardStatus = 0 THEN 'Unclaimed'
+                ELSE 'Claimed'
+            END AS StatusText
+        FROM RanUser.dbo.TopUp
+        WHERE ID = :id
+    ";
+
+    $stmtFetch = $pdo->prepare($sqlFetch);
+    $stmtFetch->bindValue(":id", $cardRowId, PDO::PARAM_INT);
+    $stmtFetch->execute();
+    $card = $stmtFetch->fetch(PDO::FETCH_ASSOC);
+
+    if (!$card) {
+        http_response_code(400);
+        die(json_encode(["message" => "Card not found after generation"]));
+    }
+
+    /* ================================
+       3. RETURN TO ADMIN UI
+    ================================= */
+
+    echo json_encode([
+        "message"     => "Card generated successfully",
+        "CardId"      => $card['CardId'],
+        "CardPin"     => $card['CardCode'],
+        "EPValue"     => $card['CardValue'],
+        "CardStatus"  => (int)$card['CardStatus'],
+        "StatusText"  => $card['StatusText'],
+        "UserTopUp"   => $card['UserTopUp'] ?? null
+    ]);
+
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode([
+        "success" => false,
+        "message" => $e->getMessage()
+    ]);
+}
