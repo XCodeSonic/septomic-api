@@ -8,7 +8,7 @@ function generateToken($user) {
         'username' => $user['UserName'],
         'role' => $user['UserType'],
         'iat' => time(),
-        'exp' => time() + (24 * 60 * 60) // 24 hours
+                'exp' => time() + (30 * 24 * 60 * 60) // 30 days
     ]);
     
     $base64UrlHeader = base64_encode($header);
