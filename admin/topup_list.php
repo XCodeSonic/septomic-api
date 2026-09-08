@@ -8,8 +8,20 @@ $pdo = $db->connect();
 $status = isset($_GET['status']) ? intval($_GET['status']) : null;
 $page   = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $limit  = isset($_GET['limit']) ? intval($_GET['limit']) : 100;
+$sort   = isset($_GET['sort']) ? $_GET['sort'] : 'generated_desc';
+$search = isset($_GET['search']) ? trim($_GET['search']) : '';
 
 $offset = ($page - 1) * $limit;
+
+// Whitelist sort options -> ORDER BY clause. Never interpolate $_GET
+// directly into ORDER BY (SQL injection risk).
+$sortMap = [
+    'generated_desc' => 't.DateGenerated DESC',
+    'generated_asc'  => 't.DateGenerated ASC',
+    'claimed_desc'   => 't.DateTopUp DESC',
+    'claimed_asc'    => 't.DateTopUp ASC',
+];
+$orderBy = $sortMap[$sort] ?? $sortMap['generated_desc'];
 
 try {
     // Aggregate counts across the whole table (independent of the active
@@ -31,6 +43,8 @@ try {
             t.CardValue AS EPValue,
             t.CardStatus,
             t.UserTopUp,
+            t.DateGenerated,
+            t.DateTopUp AS DateClaimed,
             CASE 
                 WHEN t.CardStatus = 0 THEN 'Unclaimed'
                 ELSE 'Claimed'
@@ -42,11 +56,20 @@ try {
         LEFT JOIN dbo.EPCardThemes th ON th.ThemeID = tct.ThemeID
     ";
 
+    $conditions = [];
     if ($status !== null) {
-        $sql .= " WHERE t.CardStatus = :status";
+        $conditions[] = "t.CardStatus = :status";
+    }
+    if ($search !== '') {
+        // Escape LIKE wildcards in the user's input so literal % or _ in a
+        // card ID don't act as wildcards themselves.
+        $conditions[] = "t.CardId LIKE :search ESCAPE '\\'";
+    }
+    if ($conditions) {
+        $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
-    $sql .= " ORDER BY t.ID DESC
+    $sql .= " ORDER BY $orderBy
               OFFSET :offset ROWS
               FETCH NEXT :limit ROWS ONLY";
 
@@ -54,6 +77,10 @@ try {
 
     if ($status !== null) {
         $stmt->bindValue(":status", $status, PDO::PARAM_INT);
+    }
+    if ($search !== '') {
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+        $stmt->bindValue(":search", "%$escaped%", PDO::PARAM_STR);
     }
 
     $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
