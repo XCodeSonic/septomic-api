@@ -1,4 +1,9 @@
 <?php
+// Septomic 2026-11-27: test script, disabled on the server.
+http_response_code(410);
+exit();
+?>
+<?php
 // test_login.php
 $testData = [
     'username' => 'testuser',

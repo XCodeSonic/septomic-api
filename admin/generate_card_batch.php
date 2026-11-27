@@ -1,20 +1,22 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 $data = json_decode(file_get_contents("php://input"), true);
 
 $epValue  = (int)($data['ep'] ?? 0);
-$adminId  = (int)($data['adminId'] ?? 0);
+$adminId  = $admin['user_num']; // the logged-in GM (not trusted from the request)
 $themeId  = isset($data['themeId']) ? (int)$data['themeId'] : null;
 $quantity = max(1, min(500, (int)($data['quantity'] ?? 1))); // hard cap 500/run
 
-if ($epValue <= 0 || $adminId <= 0) {
+if ($epValue <= 0 || $epValue > 100000000) {
     http_response_code(400);
-    die(json_encode(["message" => "ep and adminId are required"]));
+    die(json_encode(["message" => "ep must be 1 to 100,000,000"]));
 }
 
 // Resolve theme (falls back to default, or first theme, if none passed)

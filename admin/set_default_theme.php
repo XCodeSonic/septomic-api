@@ -1,9 +1,11 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 $data = json_decode(file_get_contents("php://input"), true);
 $themeId = $data['themeId'] ?? null;

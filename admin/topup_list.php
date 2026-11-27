@@ -1,9 +1,11 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 $status = isset($_GET['status']) ? intval($_GET['status']) : null;
 $page   = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;

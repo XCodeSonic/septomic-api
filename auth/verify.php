@@ -8,7 +8,7 @@ function decodeAndVerifyToken($token) {
 
     [$headerB64, $payloadB64, $sigB64] = $parts;
 
-    $secret = "your-secret-key-change-this"; // must match utils/token.php
+    $secret = septomic_token_secret(); // Septomic 2026-11-27: config/secret.php (utils/auth.php)
     $expectedSig = base64_encode(hash_hmac('sha256', $headerB64 . "." . $payloadB64, $secret, true));
 
     if (!hash_equals($expectedSig, $sigB64)) return null;

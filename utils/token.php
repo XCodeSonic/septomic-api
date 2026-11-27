@@ -1,5 +1,6 @@
 <?php
 // utils/token.php
+require_once __DIR__ . '/auth.php';
 function generateToken($user) {
     // Create a simple JWT-like token
     $header = json_encode(['typ' => 'JWT', 'alg' => 'HS256']);
@@ -14,8 +15,8 @@ function generateToken($user) {
     $base64UrlHeader = base64_encode($header);
     $base64UrlPayload = base64_encode($payload);
     
-    // Use a secret key from your environment/config
-    $secret = "your-secret-key-change-this";
+    // Septomic 2026-11-27: the secret from config/secret.php (utils/auth.php)
+    $secret = septomic_token_secret();
     
     $signature = hash_hmac('sha256', $base64UrlHeader . "." . $base64UrlPayload, $secret, true);
     $base64UrlSignature = base64_encode($signature);

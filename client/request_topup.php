@@ -1,4 +1,11 @@
 <?php
+// Septomic 2026-11-27: not used and never worked (no $conn / verifyToken); disabled.
+include "../config/cors.php";
+http_response_code(410);
+echo json_encode(["success" => false, "message" => "This endpoint is disabled"]);
+exit();
+?>
+<?php
 include "../config/database.php";
 include "../utils/token.php";
 

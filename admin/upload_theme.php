@@ -1,9 +1,11 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 if (!isset($_FILES['file'])) {
     http_response_code(400);
@@ -12,7 +14,7 @@ if (!isset($_FILES['file'])) {
 
 $themeName   = $_POST['name'] ?? 'Untitled Theme';
 $orientation = ($_POST['orientation'] ?? 'landscape') === 'portrait' ? 'portrait' : 'landscape';
-$adminId     = isset($_POST['adminId']) ? (int)$_POST['adminId'] : null;
+$adminId     = $admin['user_num']; // the logged-in GM
 
 $file = $_FILES['file'];
 $allowed = ['png'];

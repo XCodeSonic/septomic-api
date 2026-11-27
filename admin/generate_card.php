@@ -1,14 +1,20 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 $data = json_decode(file_get_contents("php://input"), true);
 
-$epValue = $data['ep'];        // EP to generate
-$adminId = $data['adminId'];   // Admin user ID
+$epValue = (int)($data['ep'] ?? 0);   // EP to generate
+$adminId = $admin['user_num'];        // the logged-in GM (not trusted from the request)
+if ($epValue <= 0 || $epValue > 100000000) {
+    http_response_code(400);
+    die(json_encode(["message" => "ep must be 1 to 100,000,000"]));
+}
 
 try {
     /* ================================

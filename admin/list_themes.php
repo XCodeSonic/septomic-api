@@ -1,9 +1,11 @@
 <?php
 include "../config/cors.php";
 include "../config/database.php";
+require_once "../utils/auth.php";
 
 $db = new Database();
 $pdo = $db->connect();
+$admin = require_admin($pdo); // Septomic 2026-11-27: GM login required
 
 try {
     $stmt = $pdo->query("SELECT ThemeID, ThemeName, FileName, Orientation, IsDefault, DateUploaded
